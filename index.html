@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interactive Destinations — Bilingual (Clean)</title>
+  <style>
+    :root{--bg:#0f172a;--panel:#111827;--panel-2:#1f2937;--muted:#334155;--text:#e5e7eb;
+      --accent:#22d3ee;--accent-2:#a78bfa;--card:#0b1220;--success:#10b981;--danger:#ef4444;--warning:#f59e0b;}
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial,"Noto Sans";
+      background:linear-gradient(120deg,#0b1220,#111827);color:var(--text);}
+    .app{display:grid;grid-template-columns:300px 1fr;height:100vh}
+    .sidebar{background:linear-gradient(180deg,var(--panel),#0b1220 60%);border-right:1px solid #1f2937;padding:16px 12px 24px;overflow:auto}
+    .brand{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:10px}
+    .brand .dot{width:12px;height:12px;border-radius:3px;background:linear-gradient(45deg,var(--accent),var(--accent-2));box-shadow:0 0 12px rgba(34,211,238,.5)}
+    .brand h1{margin:0;font-size:16px;letter-spacing:.5px;font-weight:700;color:#e2e8f0}
+    .search{position:sticky;top:0;background:linear-gradient(180deg,var(--panel),#0b1220);padding-bottom:8px;margin-bottom:8px;z-index:2}
+    .search input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:var(--text);outline:none}
+    .country{margin:8px 0;border:1px solid #334155;border-radius:12px;overflow:hidden;background:#0b1220}
+    .country-header{padding:10px 12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+      background:linear-gradient(90deg,rgba(34,211,238,.08),rgba(167,139,250,.08))}
+    .country-header:hover{filter:brightness(1.1)}
+    .submenu{background:#0c162a;padding:8px;display:none}
+    .submenu.show{display:block}
+    .submenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:#e5e7eb;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .submenu button:hover{background:#0b1220}
+    .content{display:flex;flex-direction:column;min-width:0;overflow:auto}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid #1f2937;
+      background:linear-gradient(180deg,#0f172a,#0b1220);position:sticky;top:0;z-index:3}
+    .toolbar .left,.toolbar .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{border:1px solid #334155;background:#0b1220;color:var(--text);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    .btn:hover{filter:brightness(1.1)}
+    .btn.accent{border-color:transparent;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#0b1220}
+    .btn.badge{font-size:12px;opacity:.9}
+    .segmented{display:flex;border:1px solid #334155;border-radius:12px;overflow:hidden}
+    .segmented button{border:0;padding:8px 12px;background:#0b1220;color:#e5e7eb;cursor:pointer;min-width:70px}
+    .segmented button.active{background:linear-gradient(90deg,rgba(34,211,238,.2),rgba(167,139,250,.2));color:#fff}
+    .panel-wrap{padding:18px;display:grid;gap:18px}
+    .card{background:linear-gradient(180deg,#0b1220 0%,#0f172a 100%);border:1px solid #1f2937;border-radius:14px;padding:16px;
+      box-shadow:0 10px 25px rgba(0,0,0,.25)}
+    .titles{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    h2{margin:0 0 8px 0;font-size:20px} h3{margin:16px 0 8px 0;font-size:16px;color:#cbd5e1}
+    .muted{color:#94a3b8;font-size:13px}
+    textarea{width:100%;min-height:220px;background:#0b1220;color:#e5e7eb;border:1px solid #334155;border-radius:10px;padding:10px;resize:vertical}
+    .formatbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px 0;align-items:center}
+    .formatbar .btn{padding:6px 10px;font-size:12px}
+    .counter{font-size:12px;color:#94a3b8;margin-top:6px}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .preview{background:#0c162a;border:1px dashed #334155;border-radius:12px;padding:12px;white-space:pre-wrap;line-height:1.6}
+    .preview[dir="rtl"]{text-align:right}
+    .empty{opacity:.7;font-style:italic}
+    .footer{font-size:12px;color:#94a3b8;padding:10px 18px;border-top:1px solid #1f2937}
+    .tag{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #334155;background:#0b1220;font-size:12px;margin-left:auto}
+    .comment-card input{width:100%;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e5e7eb}
+    .comment-card .item{display:flex;flex-direction:column;gap:8px;margin:8px 0;background:#0b1220;border:1px solid #334155;border-radius:10px;padding:10px}
+    .comment-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .success{background:linear-gradient(90deg,rgba(16,185,129,.1),rgba(34,197,94,.1));border-color:#065f46}
+    .danger{background:linear-gradient(90deg,rgba(239,68,68,.1),rgba(245,158,11,.1));border-color:#7f1d1d}
+    .admin-fab{position:fixed;right:18px;bottom:18px;z-index:5;background:linear-gradient(180deg,var(--accent),var(--accent-2));color:#0b1220;
+      border:0;border-radius:999px;padding:12px 14px;font-weight:900;cursor:pointer;box-shadow:0 10px 24px rgba(34,211,238,.25)}
+    .admin-panel{position:fixed;right:18px;bottom:74px;z-index:6;width:520px;max-width:92vw;max-height:78vh;background:#0b1220;
+      border:1px solid #334155;border-radius:16px;padding:12px;display:none;overflow:auto}
+    .admin-panel.show{display:block}
+    .group-title{font-weight:800;color:#cbd5e1;margin:10px 2px 6px}
+    .row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+    .admin-panel input,.admin-panel select{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#0c162a;color:#e5e7eb}
+    @media (max-width:900px){.app{grid-template-columns:1fr}
+      .sidebar{position:fixed;left:0;top:0;bottom:0;width:84%;transform:translateX(-105%);transition:.25s ease;z-index:7}
+      .sidebar.show{transform:translateX(0)}}
+    @media (max-width:600px){.admin-panel{right:10px;left:10px;width:auto;max-width:none}}
+    #saveBtn.dirty::after{content:"●";margin-left:6px;color:var(--warning)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="search">
+        <div class="brand"><div class="dot"></div><h1>Study Abroad — Booklet</h1></div>
+        <input id="searchInput" placeholder="Search country, section, or content…" />
+      </div>
+      <div id="nav"></div>
+    </aside>
+
+    <main class="content">
+      <div class="toolbar">
+        <div class="left">
+          <button class="btn" id="toggleSidebar">☰ Menu</button>
+          <div class="segmented" id="langSwitch" role="tablist" aria-label="Language switch">
+            <button data-lang="en">English</button>
+            <button data-lang="ar">العربية</button>
+            <button data-lang="split">Split</button>
+          </div>
+          <span class="tag" id="crumb"></span>
+          <button class="btn badge" id="copyLinkBtn" title="Copy current anchor">Copy Link</button>
+        </div>
+        <div class="right">
+          <input id="globalSearch" placeholder="Global search…" style="padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e5e7eb;min-width:200px" />
+          <button class="btn" id="exportJsonTop" title="Download JSON data">Download JSON</button>
+          <button class="btn accent" id="exportHtmlTop" title="Download this as a single HTML file">Download HTML</button>
+        </div>
+      </div>
+
+      <div class="panel-wrap">
+        <div class="card">
+          <div class="titles">
+            <h2 id="title">Welcome</h2>
+            <span class="muted" id="hint"></span>
+          </div>
+          <div id="editorArea"></div>
+        </div>
+
+        <div class="card comment-card">
+          <h3>Comments</h3>
+          <div class="row"><input id="commentAuthor" placeholder="Name…" /></div>
+          <div class="row">
+            <textarea id="newComment" placeholder="Write a comment…" style="min-height:90px"></textarea>
+            <button class="btn" id="addCommentBtn">Add</button>
+          </div>
+          <div id="commentsList"></div>
+        </div>
+      </div>
+
+      <div class="footer">Fully offline, single-file bilingual editor (EN/AR). Data is saved in your browser.</div>
+    </main>
+  </div>
+
+  <button class="admin-fab" id="adminFab">Admin</button>
+
+  <div class="admin-panel" id="adminPanel" aria-label="Admin panel">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <span class="muted-inline" id="adminStatus">Not signed in</span>
+      <button class="btn" id="logoutBtn">Logout</button>
+    </div>
+
+    <div class="group-title">Editing</div>
+    <div class="row">
+      <button class="btn" id="editBtn">✏️ Edit</button>
+      <button class="btn success" id="saveBtn" title="Save to your browser">Save</button>
+      <button class="btn" id="resetBtn" title="Reset to original snapshot">Reset</button>
+    </div>
+
+    <div class="group-title">Structure</div>
+    <div class="row">
+      <label class="muted-inline"><input id="lockStructure" type="checkbox" /> Lock structure</label>
+    </div>
+    <div class="row">
+      <input id="newCountry" placeholder="Add Country e.g., UK" />
+      <button class="btn" id="addCountryBtn">Add Country</button>
+    </div>
+    <div class="row">
+      <select id="countrySelect"></select>
+      <input id="newSection" placeholder="Add Section e.g., Overview" />
+      <button class="btn" id="addSectionBtn">Add Section</button>
+    </div>
+    <div class="row">
+      <select id="deleteCountry"></select>
+      <button class="btn danger" id="deleteCountryBtn">Delete Country</button>
+    </div>
+    <div class="row">
+      <select id="deleteSectionCountry"></select>
+      <select id="deleteSection"></select>
+      <button class="btn danger" id="deleteSectionBtn">Delete Section</button>
+    </div>
+
+    <div class="group-title">History / Versions</div>
+    <div class="row">
+      <button class="btn" id="undoBtn">Undo</button>
+      <button class="btn" id="redoBtn">Redo</button>
+      <button class="btn" id="saveSnapshotBtn">Save Snapshot</button>
+    </div>
+    <div class="row">
+      <select id="snapshotsList" style="flex:1"></select>
+      <button class="btn" id="restoreSnapshotBtn">Restore</button>
+      <button class="btn danger" id="deleteSnapshotBtn">Delete</button>
+    </div>
+
+    <div class="group-title">Find &amp; Replace (Global)</div>
+    <div class="row">
+      <input id="findText" placeholder="Find…" />
+      <input id="replaceText" placeholder="Replace with…" />
+      <button class="btn" id="findReplaceBtn">Apply</button>
+    </div>
+
+    <div class="group-title">Data</div>
+    <div class="row">
+      <button class="btn" id="exportJSON">Download JSON</button>
+      <button class="btn" id="importJSON">Import JSON</button>
+    </div>
+
+    <div class="group-title">Admin Sign-in</div>
+    <div class="muted-inline">Default credentials: <b>admin</b> / <b>1234</b> (session-only).</div>
+  </div>
+
+  <script>
+    const initialSnapshot = {
+  "countries": {
+    "UK": {
+      "order": [
+        "Overview"
+      ],
+      "sections": {
+        "Overview": {
+          "en": "## United Kingdom\nStudy in the UK – world class education.",
+          "ar": "## المملكة المتحدة\nالدراسة في بريطانيا – تعليم عالمي المستوى."
+        }
+      }
+    }
+  },
+  "order": [
+    "UK"
+  ]
+};
+
+    const STORAGE_KEY   = "destinations_bilingual_data_v1";
+    const LANG_KEY      = "destinations_bilingual_lang";
+    const SNAPSHOTS_KEY = "destinations_bilingual_snapshots_v1";
+    const COMMENTS_KEY  = "destinations_bilingual_comments_v1";
+
+    let data = loadData();
+    let snapshots = loadSnapshots();
+    let comments = loadComments();
+    let current = { country:null, section:null, mode:getSavedLang() || "split" };
+    let dirty = false;
+    let undoStack = [];
+    let redoStack = [];
+    let structureLocked = false;
+    let editMode = false;
+
+    function clone(x){ return structuredClone ? structuredClone(x) : JSON.parse(JSON.stringify(x)); }
+    function loadData(){ try{ const raw=localStorage.getItem(STORAGE_KEY); if(!raw) return clone(initialSnapshot);
+        const parsed=JSON.parse(raw); if(!parsed||!parsed.countries) throw new Error("bad shape"); return parsed; }catch(e){ return clone(initialSnapshot); } }
+    function saveData(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); setDirty(false); }
+    function saveLang(lang){ localStorage.setItem(LANG_KEY, lang); }
+    function getSavedLang(){ return localStorage.getItem(LANG_KEY); }
+    function loadSnapshots(){ try{ return JSON.parse(localStorage.getItem(SNAPSHOTS_KEY)||"[]"); }catch(e){ return []; } }
+    function saveSnapshots(){ localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(snapshots)); }
+    function loadComments(){ try{ return JSON.parse(localStorage.getItem(COMMENTS_KEY)||"[]"); }catch(e){ return []; } }
+    function saveComments(){ localStorage.setItem(COMMENTS_KEY, JSON.stringify(comments)); }
+    function pushUndo(){ undoStack.push(clone(data)); if(undoStack.length>30) undoStack.shift(); redoStack.length=0; }
+    function undo(){ if(!undoStack.length) return; const prev=undoStack.pop(); redoStack.push(clone(data)); data=prev; saveData(); rebuild(); }
+    function redo(){ if(!redoStack.length) return; const next=redoStack.pop(); undoStack.push(clone(data)); data=next; saveData(); rebuild(); }
+    function setDirty(v){ dirty=v; document.getElementById("saveBtn").classList.toggle("dirty", v); }
+    function ensureUnlocked(){ if(structureLocked){ alert("Structure is locked."); return false; } return true; }
+
+    const navEl = document.getElementById("nav");
+    const crumb = document.getElementById("crumb");
+    const searchInput = document.getElementById("searchInput");
+    const globalSearch = document.getElementById("globalSearch");
+    const sidebar = document.getElementById("sidebar");
+    const editorArea = document.getElementById("editorArea");
+    const titleEl = document.getElementById("title");
+    const hintEl  = document.getElementById("hint");
+
+    function parseHash(){ const hash=decodeURIComponent(location.hash.replace(/^#/,"")); if(!hash) return null;
+      const parts=hash.split("/"); if(parts.length<3) return null; return { country:parts[0], section:parts[1], mode:parts[2] }; }
+    function setHash(country, section, mode){ const raw=`#${encodeURIComponent(country)}/${encodeURIComponent(section)}/${encodeURIComponent(mode)}`;
+      if(location.hash!==raw) location.hash=raw; }
+    window.addEventListener("hashchange", ()=>{ const p=parseHash(); if(p){ current=p; saveLang(current.mode); hydrateLangButtons(); renderContent(); updateCrumb(); } });
+    function navigateTo(country, section, mode){ setHash(country, section, mode); }
+
+    function buildNav(filter=""){ navEl.innerHTML=""; const q=(filter||"").trim().toLowerCase(); const countries=data.order||Object.keys(data.countries);
+      countries.forEach(country=>{ const countryObj=data.countries[country]; const sections=countryObj.order||Object.keys(countryObj.sections);
+        const matchesCountry=country.toLowerCase().includes(q);
+        const visibleSections=sections.filter(s=>{ if(!q) return true;
+          if(s.toLowerCase().includes(q) || matchesCountry) return true;
+          const entry=countryObj.sections[s]; const en=(entry?.en||"").toLowerCase(); const ar=(entry?.ar||"").toLowerCase();
+          return en.includes(q) || ar.includes(q); });
+        if(q && !matchesCountry && visibleSections.length===0) return;
+        const wrap=document.createElement("div"); wrap.className="country";
+        const head=document.createElement("div"); head.className="country-header"; head.innerHTML=`<span>${country}</span><span>▾</span>`;
+        wrap.appendChild(head);
+        const sub=document.createElement("div"); sub.className="submenu"; if(current.country===country || q) sub.classList.add("show");
+        visibleSections.forEach(section=>{ const btn=document.createElement("button"); btn.textContent=section;
+          btn.addEventListener("click", ()=> navigateTo(country, section, current.mode)); sub.appendChild(btn); });
+        wrap.appendChild(sub); head.addEventListener("click", ()=> sub.classList.toggle("show"));
+        navEl.appendChild(wrap);
+      });
+      refreshAdminSelectors(); refreshDeleteSelectors(); refreshSnapshotsList();
+    }
+
+    function refreshAdminSelectors(){ const sel=document.getElementById("countrySelect"); const prev=sel.value; sel.innerHTML="";
+      (data.order||Object.keys(data.countries)).forEach(c=>{ const opt=document.createElement("option"); opt.value=c; opt.textContent=c; sel.appendChild(opt); });
+      if(prev && [...sel.options].some(o=>o.value===prev)) sel.value=prev;
+    }
+    function populateDeleteSectionOptions(country){ const ds=document.getElementById("deleteSection"); ds.innerHTML="";
+      const c=data.countries[country]; if(!c) return; const order=c.order||Object.keys(c.sections);
+      order.forEach(s=>{ const o=document.createElement("option"); o.value=s; o.textContent=s; ds.appendChild(o); });
+    }
+    function refreshDeleteSelectors(){ const dc=document.getElementById("deleteCountry"); const dsc=document.getElementById("deleteSectionCountry");
+      const prevDC=dc.value, prevDSC=dsc.value; dc.innerHTML=""; dsc.innerHTML="";
+      (data.order||Object.keys(data.countries)).forEach(c=>{ const o1=document.createElement("option"); o1.value=c; o1.textContent=c; dc.appendChild(o1);
+        const o2=document.createElement("option"); o2.value=c; o2.textContent=c; dsc.appendChild(o2); });
+      if(prevDC && [...dc.options].some(o=>o.value===prevDC)) dc.value=prevDC;
+      if(prevDSC && [...dsc.options].some(o=>o.value===prevDSC)) dsc.value=prevDSC;
+      populateDeleteSectionOptions(dsc.value || (data.order && data.order[0]) || Object.keys(data.countries)[0]);
+    }
+    document.getElementById("deleteSectionCountry").addEventListener("change", (e)=> populateDeleteSectionOptions(e.target.value));
+
+    function updateCrumb(){ crumb.textContent = (current.country && current.section) ? `${current.country} / ${current.section} / ${current.mode.toUpperCase()}` : ""; }
+
+    function escapeHtml(str){ return (str||"").replace(/[&<>"']/g, s => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[s])); }
+    function renderPreview(text, rtl=false){ const t=(text||"").trim();
+      if(!t) return `<div class="empty">${rtl ? "— لا يوجد محتوى بعد —" : "— No content yet —"}</div>`;
+      const lines=t.split(/\r?\n/);
+      return lines.map(line=>{
+        if(/^##\s+/.test(line)) return `<h2 style="margin:12px 0 6px">${escapeHtml(line.replace(/^##\s+/,""))}</h2>`;
+        if(/^###\s+/.test(line)) return `<h3 style="margin:10px 0 4px;color:#cbd5e1">${escapeHtml(line.replace(/^###\s+/,""))}</h3>`;
+        let safe=escapeHtml(line);
+        safe=safe.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+        safe=safe.replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\w)/g,(m,p1,p2)=> `${p1}<i>${p2}</i>`);
+        safe=safe.replace(/\[u\]([\s\S]+?)\[\/u\]/g,"<u>$1</u>");
+        safe=safe.replace(/\[size=(sm|md|lg|xl)\]([\s\S]*?)\[\/size\]/g,(m,sz,inner)=>{ const map={sm:"0.9em",md:"1.0em",lg:"1.15em",xl:"1.35em"}; return `<span style="font-size:${map[sz]||"1em"}">${inner}</span>`; });
+        if(/^\s*[-•▪]\s+/.test(line)){ safe=safe.replace(/^\s*[-•▪]\s+/,""); return `<div>• ${safe}</div>`; }
+        return `<div>${safe}</div>`;
+      }).join("");
+    }
+
+    function wrapSelection(el,before,after){ const start=el.selectionStart??0, end=el.selectionEnd??0, val=el.value||"";
+      const selected=val.slice(start,end); const replacement=before+selected+after;
+      el.value=val.slice(0,start)+replacement+val.slice(end); el.selectionStart=start; el.selectionEnd=start+replacement.length;
+      el.focus(); el.dispatchEvent(new Event("input")); }
+
+    function applyFormat(el,action){ if(!el) return;
+      if(action==="bold") return wrapSelection(el,"**","**");
+      if(action==="italic") return wrapSelection(el,"*","*");
+      if(action==="underline") return wrapSelection(el,"[u]","[/u]");
+      if(action==="size-sm") return wrapSelection(el,"[size=sm]","[/size]");
+      if(action==="size-md") return wrapSelection(el,"[size=md]","[/size]");
+      if(action==="size-lg") return wrapSelection(el,"[size=lg]","[/size]");
+      if(action==="size-xl") return wrapSelection(el,"[size=xl]","[/size]");
+      const lines=(el.value||"").split(/\r?\n/); let out=[];
+      if(action==="bullets") out=lines.map(l=>l.trim()?`- ${l.replace(/^\s*[-\d.\)]+?\s*/,"")}`:"");
+      else if(action==="numbers"){ let i=1; out=lines.map(l=>l.trim()?`${i++}. ${l.replace(/^\s*[-\d.\)]+?\s*/,"")}`:""); }
+      else if(action==="tidy") out=lines.map(l=>l.replace(/\s+/g," ").trim());
+      else if(action==="h2"||action==="h3"||action==="text") out=lines.map(l=>{ const t=l.replace(/^\s*(?:##?#?\s*)?/,""); return action==="h2"?`## ${t}`:action==="h3"?`### ${t}`:t; });
+      el.value=out.join("\n"); el.dispatchEvent(new Event("input"));
+    }
+
+    function updateCounter(el,id){ const t=el.value||""; const words=(t.trim().match(/\S+/g)||[]).length; const chars=t.length; const lines=t.split(/\r?\n/).length;
+      const c=document.getElementById(id); if(c) c.textContent=`Words: ${words} • Chars: ${chars} • Lines: ${lines}`; }
+
+    function formatBar(targetId){ return `<div class="formatbar">
+      <button class="btn" data-act="h2" data-target="${targetId}">H2</button>
+      <button class="btn" data-act="h3" data-target="${targetId}">H3</button>
+      <button class="btn" data-act="text" data-target="${targetId}">Text</button>
+      <span class="muted">|</span>
+      <button class="btn" data-act="bold" data-target="${targetId}"><b>B</b></button>
+      <button class="btn" data-act="italic" data-target="${targetId}"><i>I</i></button>
+      <button class="btn" data-act="underline" data-target="${targetId}"><u>U</u></button>
+      <span class="muted">|</span>
+      <button class="btn" data-act="size-sm" data-target="${targetId}">A-</button>
+      <button class="btn" data-act="size-md" data-target="${targetId}">A</button>
+      <button class="btn" data-act="size-lg" data-target="${targetId}">A+</button>
+      <button class="btn" data-act="size-xl" data-target="${targetId}">A++</button>
+      <span class="muted">|</span>
+      <button class="btn" data-act="bullets" data-target="${targetId}">• Bullets</button>
+      <button class="btn" data-act="numbers" data-target="${targetId}">1. Numbers</button>
+      <button class="btn" data-act="tidy" data-target="${targetId}">↺ Tidy</button>
+    </div>`; }
+
+    function bindEditorEvents(){ editorArea.querySelectorAll(".formatbar .btn").forEach(b=> b.addEventListener("click", ()=> applyFormat(document.getElementById(b.dataset.target), b.dataset.act)));
+      ["enField","arField"].forEach(id=>{ const el=document.getElementById(id); if(!el) return;
+        el.addEventListener("input", ()=>{ setDirty(true); updateCounter(el,id+"_counter"); }); updateCounter(el,id+"_counter"); });
+    }
+
+    function renderContent(){ if(!current.country||!current.section){ titleEl.textContent="Welcome"; hintEl.textContent="Choose a section from the left."; editorArea.innerHTML=""; return; }
+      titleEl.textContent=`${current.country} — ${current.section}`; hintEl.innerHTML=`Anchor: <code>#${current.country}/${current.section}/${current.mode}</code>`;
+      const entry=data.countries?.[current.country]?.sections?.[current.section];
+      if(!entry){ editorArea.innerHTML=`<div class="muted">This section is empty. Use Admin → Edit to add content.</div>`; return; }
+      const isEdit=editMode; editorArea.innerHTML="";
+      if(current.mode==="split"){ const wrap=document.createElement("div"); wrap.className="split";
+        const left=document.createElement("div"); left.innerHTML=`<h3>English</h3>` + (isEdit?`${formatBar("enField")}<textarea id="enField">${escapeHtml(entry.en||"")}</textarea><div class="counter" id="enField_counter"></div>`:`<div class="preview" dir="ltr">${renderPreview(entry.en,false)}</div>`);
+        const right=document.createElement("div"); right.innerHTML=`<h3>العربية</h3>` + (isEdit?`${formatBar("arField")}<textarea id="arField" dir="rtl" style="text-align:right">${escapeHtml(entry.ar||"")}</textarea><div class="counter" id="arField_counter"></div>`:`<div class="preview" dir="rtl">${renderPreview(entry.ar,true)}</div>`);
+        wrap.appendChild(left); wrap.appendChild(right); editorArea.appendChild(wrap);
+      } else if(current.mode==="en") editorArea.innerHTML = isEdit?`${formatBar("enField")}<textarea id="enField">${escapeHtml(entry.en||"")}</textarea><div class="counter" id="enField_counter"></div>`:`<div class="preview" dir="ltr">${renderPreview(entry.en,false)}</div>`;
+      else editorArea.innerHTML = isEdit?`${formatBar("arField")}<textarea id="arField" dir="rtl" style="text-align:right">${escapeHtml(entry.ar||"")}</textarea><div class="counter" id="arField_counter"></div>`:`<div class="preview" dir="rtl">${renderPreview(entry.ar,true)}</div>`;
+      if(isEdit) bindEditorEvents();
+    }
+
+    function performSave(){ if(!current.country||!current.section) return alert("Select a section first.");
+      pushUndo(); const entry=data.countries[current.country].sections[current.section];
+      const en=document.getElementById("enField"), ar=document.getElementById("arField");
+      if(en) entry.en=en.value; if(ar) entry.ar=ar.value;
+      saveData(); editMode=false; document.getElementById("editBtn").textContent="✏️ Edit"; renderContent(); alert("Saved to your browser."); }
+
+    const langSwitch=document.getElementById("langSwitch");
+    function hydrateLangButtons(){ [...langSwitch.querySelectorAll("button")].forEach(b=> b.classList.toggle("active", b.dataset.lang===current.mode)); }
+    langSwitch.addEventListener("click",(e)=>{ if(e.target.tagName!=="BUTTON") return; current.mode=e.target.dataset.lang; saveLang(current.mode);
+      hydrateLangButtons(); if(current.country&&current.section) setHash(current.country,current.section,current.mode); renderContent(); updateCrumb(); });
+
+    document.getElementById("copyLinkBtn").addEventListener("click", async ()=>{ try{ await navigator.clipboard.writeText(location.href);
+      const btn=document.getElementById("copyLinkBtn"); btn.textContent="Copied ✓"; setTimeout(()=>btn.textContent="Copy Link",1200); }catch(e){ alert("Couldn't copy. Copy from address bar."); } });
+
+    searchInput.addEventListener("input",(e)=>{ globalSearch.value=e.target.value; buildNav(e.target.value); });
+    globalSearch.addEventListener("input",(e)=>{ searchInput.value=e.target.value; buildNav(e.target.value); });
+    document.getElementById("toggleSidebar").addEventListener("click",()=>sidebar.classList.toggle("show"));
+
+    const adminPanel=document.getElementById("adminPanel");
+    const adminStatus=document.getElementById("adminStatus");
+    function isAuthed(){ return sessionStorage.getItem("adminAuthed")==="1"; }
+    function updateAdminStatus(){ const user=sessionStorage.getItem("adminUser"); adminStatus.textContent=(isAuthed()&&user)?("Signed in as: "+user):"Not signed in"; }
+    function requireAuth(){ if(isAuthed()) return true;
+      const u=prompt("Enter username:"); if(u===null) return false;
+      const p=prompt("Enter password:"); if(p===null) return false;
+      if(u==="admin" && p==="1234"){ sessionStorage.setItem("adminAuthed","1"); sessionStorage.setItem("adminUser",u); updateAdminStatus(); return true; }
+      alert("Access denied."); return false; }
+    document.getElementById("adminFab").addEventListener("click",()=>{ if(!adminPanel.classList.contains("show") && !requireAuth()) return; adminPanel.classList.toggle("show"); });
+    document.getElementById("logoutBtn").addEventListener("click",()=>{ sessionStorage.removeItem("adminAuthed"); sessionStorage.removeItem("adminUser"); updateAdminStatus(); adminPanel.classList.remove("show"); alert("Logged out."); });
+
+    document.getElementById("editBtn").addEventListener("click",()=>{ editMode=!editMode; document.getElementById("editBtn").textContent=editMode?"✅ Done":"✏️ Edit"; renderContent(); });
+    document.getElementById("saveBtn").addEventListener("click",performSave);
+    window.addEventListener("keydown",(e)=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){ e.preventDefault(); if(editMode) performSave(); } });
+    window.addEventListener("beforeunload",(e)=>{ if(dirty){ e.preventDefault(); e.returnValue=""; } });
+
+    document.getElementById("resetBtn").addEventListener("click",()=>{ if(!confirm("Reset to the original snapshot?")) return; pushUndo(); data=clone(initialSnapshot); saveData(); rebuild(); });
+    document.getElementById("lockStructure").addEventListener("change",(e)=>{ structureLocked=e.target.checked; });
+
+    document.getElementById("addCountryBtn").addEventListener("click",()=>{ if(!ensureUnlocked()) return;
+      const name=(document.getElementById("newCountry").value||"").trim(); if(!name) return alert("Enter a country name."); if(data.countries[name]) return alert("Country already exists.");
+      pushUndo(); data.countries[name]={order:[],sections:{}}; data.order=data.order||[]; data.order.push(name); saveData(); document.getElementById("newCountry").value=""; rebuild(); });
+
+    document.getElementById("addSectionBtn").addEventListener("click",()=>{ if(!ensureUnlocked()) return;
+      const country=document.getElementById("countrySelect").value; const section=(document.getElementById("newSection").value||"").trim();
+      if(!country||!section) return alert("Choose country and enter section."); const c=data.countries[country]; if(c.sections[section]) return alert("Section already exists.");
+      pushUndo(); c.sections[section]={en:"",ar:""}; c.order=c.order||[]; c.order.push(section); saveData(); document.getElementById("newSection").value=""; rebuild(); });
+
+    document.getElementById("deleteCountryBtn").addEventListener("click",()=>{ if(!ensureUnlocked()) return;
+      const country=document.getElementById("deleteCountry").value; if(!country) return;
+      if(!confirm(`Delete country "${country}" and all its sections?`)) return;
+      pushUndo(); delete data.countries[country]; data.order=(data.order||[]).filter(c=>c!==country); saveData();
+      if(current.country===country) current={country:null,section:null,mode:current.mode}; rebuild(); });
+
+    document.getElementById("deleteSectionBtn").addEventListener("click",()=>{ if(!ensureUnlocked()) return;
+      const country=document.getElementById("deleteSectionCountry").value; const section=document.getElementById("deleteSection").value;
+      if(!country||!section) return; if(!confirm(`Delete section "${section}" in "${country}"?`)) return;
+      pushUndo(); const c=data.countries[country]; delete c.sections[section]; c.order=(c.order||[]).filter(s=>s!==section); saveData();
+      if(current.country===country && current.section===section) current.section=(c.order&&c.order[0])||Object.keys(c.sections)[0]||null; rebuild(); });
+
+    document.getElementById("undoBtn").addEventListener("click",undo);
+    document.getElementById("redoBtn").addEventListener("click",redo);
+
+    document.getElementById("saveSnapshotBtn").addEventListener("click",()=>{ const label=prompt("Snapshot label (optional):","")||"";
+      snapshots.push({time:Date.now(),label,data:clone(data)}); if(snapshots.length>20) snapshots.shift(); saveSnapshots(); refreshSnapshotsList(); alert("Snapshot saved."); });
+    function refreshSnapshotsList(){ const list=document.getElementById("snapshotsList"); list.innerHTML="";
+      snapshots.forEach((snap,idx)=>{ const dt=new Date(snap.time); const opt=document.createElement("option"); opt.value=idx; opt.textContent=`${dt.toLocaleString()} — ${snap.label||"Snapshot"}`; list.appendChild(opt); }); }
+    document.getElementById("restoreSnapshotBtn").addEventListener("click",()=>{ const idx=parseInt(document.getElementById("snapshotsList").value,10);
+      if(Number.isNaN(idx)) return alert("Choose a snapshot."); if(!confirm("Restore this snapshot?")) return; pushUndo(); data=clone(snapshots[idx].data); saveData(); rebuild(); });
+    document.getElementById("deleteSnapshotBtn").addEventListener("click",()=>{ const idx=parseInt(document.getElementById("snapshotsList").value,10);
+      if(Number.isNaN(idx)) return alert("Choose a snapshot."); snapshots.splice(idx,1); saveSnapshots(); refreshSnapshotsList(); });
+
+    document.getElementById("findReplaceBtn").addEventListener("click",()=>{ const f=(document.getElementById("findText").value||""); const r=(document.getElementById("replaceText").value||"");
+      if(!f) return alert("Enter text to find."); pushUndo(); const re=new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),"g");
+      (data.order||Object.keys(data.countries)).forEach(cn=>{ const c=data.countries[cn]; (c.order||Object.keys(c.sections)).forEach(sn=>{ const s=c.sections[sn];
+        if(typeof s.en==="string") s.en=s.en.replace(re,r); if(typeof s.ar==="string") s.ar=s.ar.replace(re,r); }); });
+      saveData(); rebuild(); alert("Done."); });
+
+    function exportJSONData(){ const d=clone(data); const en=document.getElementById("enField"), ar=document.getElementById("arField");
+      if(current.country&&current.section&&(en||ar)){ const entry=d.countries?.[current.country]?.sections?.[current.section];
+        if(entry){ if(en) entry.en=en.value; if(ar) entry.ar=ar.value; } }
+      const blob=new Blob([JSON.stringify(d,null,2)],{type:"application/json"}); const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download="destinations_data.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    }
+    document.getElementById("exportJSON").addEventListener("click",exportJSONData);
+    
+    document.getElementById("importJSON").addEventListener("click",()=>{ const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
+      inp.addEventListener("change", async ()=>{ const file=inp.files&&inp.files[0]; if(!file) return;
+        try{ const text=await file.text(); const parsed=JSON.parse(text); if(!parsed||!parsed.countries) throw new Error("Invalid JSON shape.");
+          pushUndo(); data=parsed; saveData(); rebuild(true); alert("Imported successfully."); }catch(e){ alert("Import failed: "+(e?.message||e)); } });
+      inp.click(); });
+
+    
+function exportJsonLatest(){
+  try{
+    // Prefer last saved data from localStorage
+    let exportData;
+    const ls = localStorage.getItem(STORAGE_KEY);
+    try{ exportData = ls ? JSON.parse(ls) : clone(data); }catch(e){ exportData = clone(data); }
+
+    // Include current on-screen edits (even if not saved yet) for the current section
+    const en = document.getElementById("enField");
+    const ar = document.getElementById("arField");
+    if(current.country && current.section){
+      const entry = exportData && exportData.countries && exportData.countries[current.country]
+        ? exportData.countries[current.country].sections[current.section]
+        : null;
+      if(entry){
+        if(en) entry.en = en.value;
+        if(ar) entry.ar = ar.value;
+      }
+    }
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "destinations_data.json";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+  }catch(err){
+    alert("Download JSON failed: " + (err && err.message ? err.message : err));
+  }
+}
+
+function exportHtmlLatest(){
+  try{
+    // Prefer last saved data from localStorage
+    let exportData;
+    const ls = localStorage.getItem(STORAGE_KEY);
+    try{ exportData = ls ? JSON.parse(ls) : clone(data); }catch(e){ exportData = clone(data); }
+
+    // Include current on-screen edits (even if not saved yet) for the current section
+    const en = document.getElementById("enField");
+    const ar = document.getElementById("arField");
+    if(current.country && current.section){
+      const entry = exportData && exportData.countries && exportData.countries[current.country]
+        ? exportData.countries[current.country].sections[current.section]
+        : null;
+      if(entry){
+        if(en) entry.en = en.value;
+        if(ar) entry.ar = ar.value;
+      }
+    }
+
+    // Embed the latest data into initialSnapshot so the exported file opens with your updates on any device
+    const outer = document.documentElement.outerHTML;
+    const updated = outer.replace(
+      /const initialSnapshot = [\s\S]*?;\n/,
+      "const initialSnapshot = " + JSON.stringify(exportData, null, 2) + ";\n"
+    );
+
+    const blob = new Blob(["<!doctype html>\n" + updated], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "interactive_destinations_bilingual_latest.html";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+  }catch(err){
+    alert("Download HTML failed: " + (err && err.message ? err.message : err));
+  }
+}
+
+document.getElementById("exportJsonTop").addEventListener("click", exportJsonLatest);
+document.getElementById("exportHtmlTop").addEventListener("click", exportHtmlLatest);
+
+
+    const commentsList=document.getElementById("commentsList");
+    function renderComments(){ commentsList.innerHTML="";
+      if(!comments.length){ commentsList.innerHTML='<div class="muted">No comments yet.</div>'; return; }
+      comments.forEach((c,idx)=>{ const item=document.createElement("div"); item.className="item";
+        const when=new Date(c.time||Date.now()).toLocaleString(); const name=(c.name||"Anonymous");
+        const meta=document.createElement("div"); meta.innerHTML=`<b>${escapeHtml(name)}</b> <span class="muted-inline">— ${when}</span>`; item.appendChild(meta);
+        const ta=document.createElement("textarea"); ta.value=c.text||""; ta.style.minHeight="70px"; ta.addEventListener("input",()=>c.text=ta.value); item.appendChild(ta);
+        const actions=document.createElement("div"); actions.className="comment-actions";
+        const saveB=document.createElement("button"); saveB.className="btn success"; saveB.textContent="Save";
+        saveB.addEventListener("click",()=>{ comments[idx].text=ta.value; saveComments(); renderComments(); });
+        const delB=document.createElement("button"); delB.className="btn danger"; delB.textContent="Delete";
+        delB.addEventListener("click",()=>{ comments.splice(idx,1); saveComments(); renderComments(); });
+        actions.appendChild(saveB); actions.appendChild(delB); item.appendChild(actions); commentsList.appendChild(item); });
+    }
+    document.getElementById("addCommentBtn").addEventListener("click",()=>{ const t=(document.getElementById("newComment").value||"").trim();
+      const nm=(document.getElementById("commentAuthor").value||"").trim()||"Anonymous"; if(!t) return;
+      comments.push({name:nm,text:t,time:Date.now()}); saveComments(); document.getElementById("commentAuthor").value=""; document.getElementById("newComment").value=""; renderComments(); });
+
+    function parseHashBoot(){ const parsed=parseHash(); if(parsed) current=parsed; else {
+      const fc=(data.order&&data.order[0])||Object.keys(data.countries)[0];
+      const fs=fc?((data.countries[fc].order&&data.countries[fc].order[0])||Object.keys(data.countries[fc].sections)[0]):null;
+      current={country:fc,section:fs,mode:getSavedLang()||"split"}; if(fc&&fs) setHash(fc,fs,current.mode); } }
+
+    function rebuild(keepHash=false){ buildNav(searchInput.value);
+      if(!keepHash){ if(!current.country || !data.countries[current.country]){ const fc=(data.order&&data.order[0])||Object.keys(data.countries)[0];
+          const fs=fc?((data.countries[fc].order&&data.countries[fc].order[0])||Object.keys(data.countries[fc].sections)[0]):null;
+          current.country=fc; current.section=fs; if(fc&&fs) setHash(fc,fs,current.mode); } }
+      hydrateLangButtons(); updateCrumb(); renderContent(); renderComments(); updateAdminStatus();
+    }
+
+    (function boot(){ parseHashBoot(); rebuild(true); })();
+  </script>
+</body>
+</html>

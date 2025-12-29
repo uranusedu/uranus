@@ -1,0 +1,18 @@
+{
+  "countries": {
+    "UK": {
+      "order": [
+        "Overview"
+      ],
+      "sections": {
+        "Overview": {
+          "en": "## United Kingdom\nStudy in the UK – world class education.",
+          "ar": "## المملكة المتحدة\nالدراسة في بريطانيا – تعليم عالمي المستوى."
+        }
+      }
+    }
+  },
+  "order": [
+    "UK"
+  ]
+}
